@@ -44,7 +44,7 @@ Questions:
 
 ![Held-out AMI test meetings benchmark: 8-bit MLX vs keyword, earlier rubric, and position/length baselines](assets/pplx_mlx_benchmarks.png)
 
-Full tables, confidence intervals, and open-development `AnnoMI` results are in the [Hugging Face model card](https://huggingface.co/Reconvene6465/pplx-decider-flash-v1.3-text-mlx-8bit).
+Full tables and confidence intervals are in the [Hugging Face model card](https://huggingface.co/Reconvene6465/pplx-decider-flash-v1.3-text-mlx-8bit).
 
 ## Quickstart (`uv`)
 
