@@ -122,7 +122,7 @@ uv run --extra dev pytest
 
 ## Related
 
-- [`Reconvene6465/inkling-2-mini-negotiation-persuasion-lora`](https://huggingface.co/Reconvene6465/inkling-2-mini-negotiation-persuasion-lora): domain-specific PEFT LoRA adapter on `thinkingmachines/Inkling-2-Mini` for negotiation and persuasion dialogues.
+- [`Reconvene6465/inkling-2-mini-negotiation-persuasion-lora`](https://huggingface.co/Reconvene6465/inkling-2-mini-negotiation-persuasion-lora): PEFT LoRA adapter on `thinkingmachines/Inkling-2-Mini` for negotiation and persuasion conversations.
 
 ## License
 
