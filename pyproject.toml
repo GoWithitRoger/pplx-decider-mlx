@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pplx-decider-mlx"
+version = "0.1.0"
+description = "Text-only 8-bit MLX runtime and streaming CPU converter for perplexity-ai/pplx-decider-flash-v1.3 on Apple Silicon"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+dependencies = [
+    "huggingface-hub>=0.25",
+    "mlx>=0.22",
+    "mlx-lm>=0.22",
+    "numpy>=1.26",
+    "safetensors>=0.4",
+    "transformers>=4.48",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+pplx-decider-convert = "pplx_decider_mlx.convert:main"
+pplx-decider-score = "pplx_decider_mlx.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/GoWithitRoger/pplx-decider-mlx"
+Model = "https://huggingface.co/Reconvene6465/pplx-decider-flash-v1.3-text-mlx-8bit"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pplx_decider_mlx"]

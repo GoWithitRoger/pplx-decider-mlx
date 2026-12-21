@@ -1,0 +1,6 @@
+pplx-decider-flash-v1.3
+
+Derived from Qwen/Qwen3.5-4B, revision
+851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a, under Apache License 2.0.
+
+Text-only 8-bit MLX quantization (bits=8, group_size=64, affine; vision weights removed; readout.safetensors preserved unquantized) and standalone pplx_decider_mlx.py runner released under Apache License 2.0.
