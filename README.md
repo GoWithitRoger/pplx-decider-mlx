@@ -30,6 +30,16 @@ Questions:
 }
 ```
 
+## 8-Bit MLX vs Upstream BF16
+
+| Metric | Upstream BF16 (`perplexity-ai/pplx-decider-flash-v1.3`) | This 8-Bit MLX Text Build |
+|---|---|---|
+| **Weights on disk** | `9.08 GB` (2 shards, includes vision tower) | **`4.47 GB` (`4.18 GiB`)** (`2.03x` smaller) |
+| **Hardware & memory** | CUDA GPU (`~8.5+ GiB` VRAM) | **Apple Silicon MLX (`~5.5 GiB` peak unified memory)** |
+| **Quantization error** | Reference BF16 | **Max tensor RMSE `0.00022`** (max abs err `0.0044`, `0` NaN/Inf across all 249 quantized layers) |
+| **Readout head & norms** | BF16 | **Unquantized BF16 (`0.0` quantization error)** |
+| **Supported inputs** | Text, image, `locate` | **Text only** (`score`, `choice`, `noul` via `decide_isolated` or `decide_separate`) |
+
 ## Benchmarks
 
 ![Held-out AMI test meetings benchmark: 8-bit MLX vs keyword, earlier rubric, and position/length baselines](assets/pplx_mlx_benchmarks.png)
