@@ -1,29 +1,22 @@
 # pplx-decider-mlx
 
-Text-only **8-bit MLX runtime** and **streaming CPU converter** for [`perplexity-ai/pplx-decider-flash-v1.3`](https://huggingface.co/perplexity-ai/pplx-decider-flash-v1.3) on Apple Silicon.
+8-bit MLX runtime and streaming CPU converter for text-only inference with [`perplexity-ai/pplx-decider-flash-v1.3`](https://huggingface.co/perplexity-ai/pplx-decider-flash-v1.3) on Apple Silicon.
 
-Pre-converted 8-bit MLX weights (Apache-2.0, `4.18 GiB`, unquantized `readout.safetensors`) are hosted at:
-**[`Reconvene6465/pplx-decider-flash-v1.3-text-mlx-8bit`](https://huggingface.co/Reconvene6465/pplx-decider-flash-v1.3-text-mlx-8bit)**
+Pre-converted Apache-2.0 weights (`4.18 GiB`, unquantized `readout.safetensors`) are on Hugging Face at [`Reconvene6465/pplx-decider-flash-v1.3-text-mlx-8bit`](https://huggingface.co/Reconvene6465/pplx-decider-flash-v1.3-text-mlx-8bit).
 
----
+## How It Works
 
-## Why This Exists
+`pplx-decider-flash-v1.3` uses a `Qwen3.5-4B` hybrid linear/full-attention backbone with non-causal full attention across the context and scoring questions. Standard causal runners do not match its readout protocol, and batching multiple questions naively lets sibling questions attend to each other.
 
-`pplx-decider-flash-v1.3` (`Qwen3.5-4B` hybrid linear/full-attention backbone) uses non-causal full attention across a shared context and multiple scoring questions. Standard causal LLM runners break its readout protocol, and naive multi-question batching leaks attention between sibling questions.
+This package includes:
 
-`pplx-decider-mlx` provides:
-1. **Exact `isolated` multi-question prefill in MLX (`engine.py`):**
-   - **Linear-attention (`GatedDeltaNet`) layers:** runs the shared context once, snapshots `(conv_state, delta_state)` at the context boundary via `ArraysCache`, and restarts every question block from that exact snapshot (zero cross-question recurrent bleed).
-   - **Full-attention layers:** restarts RoPE offsets at `offset = ctx_len` for each question block with the exact block-isolation mask (`(key == STATE) | (query == key) | (query == STATE)`).
-2. **Low-RAM streaming CPU converter (`convert.py`):**
-   - Converts upstream BF16 `perplexity-ai/pplx-decider-flash-v1.3` to 8-bit affine MLX (`bits=8`, `group_size=64`) using `os.pread` + `F_NOCACHE` (`< 2.0 GiB` peak RAM), strips vision weights, applies `conv1d.weight` axis transpose and `Qwen3_5RMSNorm` `+1.0` shift, keeps `readout.safetensors` unquantized, and verifies exact 924-key schema parity + zero NaN/Inf.
-3. **Minimal CLI (`pplx-decider-score`)** for scoring text or JSONL records locally (~`5.5 GiB` peak unified memory).
-
----
+- **`engine.py` (`MLXPplxDecider`):** Implements both `separate` and `isolated` multi-question prefill in MLX. In `isolated` mode, `GatedDeltaNet` linear-attention layers run the shared context once, snapshot `(conv_state, delta_state)` via `ArraysCache`, and restart each question block from that state; full-attention layers restart RoPE at `offset = ctx_len` with a block-isolation mask (`(key == STATE) | (query == key) | (query == STATE)`).
+- **`convert.py` (`pplx-decider-convert`):** Streams upstream BF16 weights on CPU via `os.pread` + `F_NOCACHE` (`< 2.0 GiB` peak RAM), drops the vision tower, quantizes linear and embedding layers to 8-bit affine MLX (`bits=8`, `group_size=64`), applies the `conv1d.weight` axis transpose and `Qwen3_5RMSNorm` `+1.0` offset, keeps `readout.safetensors` unquantized, and checks 924-key schema parity and finite values.
+- **`cli.py` (`pplx-decider-score`):** CLI for scoring text or JSONL files locally (`~5.5 GiB` peak unified memory).
 
 ## Quickstart (`uv`)
 
-Run directly without manually creating a virtualenv:
+Run the CLI directly with `uv`:
 
 ```bash
 uv run --with git+https://github.com/GoWithitRoger/pplx-decider-mlx \
@@ -31,7 +24,7 @@ uv run --with git+https://github.com/GoWithitRoger/pplx-decider-mlx \
   --text "Speaker A: Let's lock the rubber case at 12 euros and skip the LCD screen. Speaker B: Agreed."
 ```
 
-Or add to a `uv` project:
+Or add the package to a `uv` project:
 
 ```bash
 uv add git+https://github.com/GoWithitRoger/pplx-decider-mlx
@@ -66,9 +59,9 @@ print(answers[0]["score"], answers[1]["prob"])
 decider.close()
 ```
 
----
-
 ## Reproducing the 8-Bit MLX Conversion
+
+From a local BF16 snapshot of `perplexity-ai/pplx-decider-flash-v1.3`:
 
 ```bash
 uv run pplx-decider-convert \
@@ -76,7 +69,7 @@ uv run pplx-decider-convert \
   --out-dir /path/to/pplx-decider-flash-v1.3-text-mlx-8bit
 ```
 
-Or pull directly from Hugging Face first with `--download`:
+Or download from Hugging Face first:
 
 ```bash
 uv run pplx-decider-convert \
@@ -85,19 +78,23 @@ uv run pplx-decider-convert \
   --out-dir ./pplx-decider-flash-v1.3-text-mlx-8bit
 ```
 
----
+## Tests
 
-## Running Tests (Pure CPU)
+Pure CPU, no model download required:
 
 ```bash
 uv run --extra dev pytest
 ```
 
----
+## Limitations
 
-## Scope & Limitations
-- **Text-only:** Vision tower weights are intentionally stripped to fit comfortably inside 16–24 GB Apple Silicon unified memory (`~5.5 GiB` peak). Image inputs and `locate` span extraction are not supported in this build.
-- **Evaluations:** See the [Hugging Face model card](https://huggingface.co/Reconvene6465/pplx-decider-flash-v1.3-text-mlx-8bit) for held-out `AMI_TEST_12` (`754` windows) and open-development `AnnoMI` (`127` sessions) benchmark tables, confidence intervals, and caveats.
+- Vision weights are removed to keep unified memory around `5.5 GiB`. Image inputs and `locate` span extraction are not supported in this build.
+- Held-out `AMI_TEST_12` (`754` windows) and open-development `AnnoMI` (`127` sessions) benchmark tables are in the [Hugging Face model card](https://huggingface.co/Reconvene6465/pplx-decider-flash-v1.3-text-mlx-8bit).
+
+## Related
+
+- [`Reconvene6465/inkling-2-mini-negotiation-persuasion-lora`](https://huggingface.co/Reconvene6465/inkling-2-mini-negotiation-persuasion-lora): domain-specific PEFT LoRA adapter on `thinkingmachines/Inkling-2-Mini` for negotiation and persuasion dialogues.
 
 ## License
+
 Apache License 2.0. Preserves upstream `LICENSE` and `NOTICE` from [`perplexity-ai/pplx-decider-flash-v1.3`](https://huggingface.co/perplexity-ai/pplx-decider-flash-v1.3) (derived from `Qwen/Qwen3.5-4B`, Apache-2.0).
